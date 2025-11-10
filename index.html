@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Plant Shop — Peer Assignment</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    /* Simple styles so it looks decent without frameworks */
+    :root{
+      --accent:#1f9d55;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --bg:#f4f6f8;
+      font-family: Inter, Roboto, system-ui, -apple-system, "Segoe UI", Arial;
+    }
+    html,body,#root { height:100%; margin:0; background:var(--bg); }
+    .container { max-width:1100px; margin:24px auto; padding:0 16px; }
+    header.site { background:#fff; box-shadow:0 2px 8px rgba(2,6,23,0.06); position:sticky; top:0; z-index:40;}
+    .site-inner { display:flex; align-items:center; justify-content:space-between; max-width:1100px; margin:0 auto; padding:12px 16px; }
+    .brand { display:flex; gap:12px; align-items:center; text-decoration:none; color:inherit; }
+    .logo { width:44px; height:44px; background:linear-gradient(135deg,#1f9d55,#66d19a); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:18px;}
+    nav a { margin-left:12px; text-decoration:none; color:var(--muted); font-weight:600; }
+    .cart-btn { background:#111827; color:#fff; padding:8px 12px; border-radius:8px; display:inline-flex; gap:8px; align-items:center; cursor:pointer; border:none; }
+    .hero { display:flex; gap:24px; align-items:center; justify-content:space-between; padding:48px 0; background-image:url('https://images.unsplash.com/photo-1523413651479-597eb2da0ad6?q=80&w=1600&auto=format&fit=crop&ixlib=rb-4.0.3&s=4f7f2f0b378d6c8a9d1f9b8d5f4c3ad2'); background-size:cover; color:#fff; border-radius:10px; margin-bottom:18px; }
+    .hero .left { padding:36px; backdrop-filter:brightness(0.45); }
+    .hero h1 { margin:0 0 12px 0; font-size:34px; }
+    .hero p { margin:0 0 18px 0; max-width:520px; color:rgba(255,255,255,0.95); }
+    .btn-primary { background:var(--accent); color:#fff; padding:10px 16px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
+    .grid { display:grid; gap:16px; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); }
+    .card { background:var(--card); border-radius:10px; padding:12px; box-shadow:0 1px 4px rgba(2,6,23,0.06); display:flex; flex-direction:column; gap:8px; }
+    .thumb { height:160px; border-radius:8px; background-size:cover; background-position:center; }
+    .meta { display:flex; justify-content:space-between; align-items:center; }
+    .price { font-weight:800; color:#111827; }
+    .cat { font-size:12px; color:var(--muted); padding:4px 8px; background:#f1f5f9; border-radius:6px; }
+    .actions { display:flex; gap:8px; }
+    button.add { background:var(--accent); color:#fff; padding:8px 10px; border-radius:8px; border:none; cursor:pointer; font-weight:700; }
+    button.add[disabled] { background:#9be6b9; cursor:default; opacity:0.9; }
+    .small { font-size:13px; color:var(--muted); }
+    .cart-page { background:#fff; padding:16px; border-radius:10px; box-shadow:0 1px 6px rgba(2,6,23,0.06); }
+    .cart-row { display:flex; gap:12px; align-items:center; padding:12px 0; border-bottom:1px solid #eee; }
+    .cart-row:last-child { border-bottom:0; }
+    .cart-thumb { width:72px; height:72px; border-radius:8px; background-size:cover; background-position:center; }
+    .qty-controls { display:flex; gap:8px; align-items:center; }
+    .qty-controls button { padding:6px 8px; border-radius:6px; border:1px solid #ddd; background:#fff; cursor:pointer; }
+    .muted { color:var(--muted); }
+    footer { text-align:center; padding:24px 8px; color:var(--muted); }
+    .category-list { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 8px 0; }
+    .chip { padding:6px 10px; background:#fff; border-radius:999px; border:1px solid #eee; cursor:pointer; font-weight:600; font-size:13px; }
+    .chip.active { border-color:var(--accent); box-shadow:0 2px 8px rgba(31,157,85,0.12); background:linear-gradient(180deg,#f0fff2,#fff); }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React + ReactDOM UMD -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <!-- Redux + React-Redux UMD -->
+  <script src="https://unpkg.com/redux@4.2.1/dist/redux.js"></script>
+  <script src="https://unpkg.com/react-redux@8.1.1/dist/react-redux.js"></script>
+
+  <script>
+  (function(React, ReactDOM, Redux, ReactRedux){
+    const { useState, useEffect } = React;
+    const { createStore, combineReducers } = Redux;
+    const { Provider, useDispatch, useSelector } = ReactRedux;
+
+    /* -------------------------
+       Product dataset (6 houseplants)
+       ------------------------- */
+    const PRODUCTS = [
+      { id: 'p1', name: 'Fiddle Leaf Fig', price: 24.99, category:'Indoor', img:'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=6a9c3a7a1d7e9bbffd07e2f3b7b0c5bf' },
+      { id: 'p2', name: 'Snake Plant', price: 12.50, category:'Low Light', img:'https://images.unsplash.com/photo-1584981695805-6511b8cc6f7a?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=778c9b6a1cd4a6d3c8a0f2b2b2b5a9f6' },
+      { id: 'p3', name: 'Monstera Deliciosa', price: 29.99, category:'Indoor', img:'https://images.unsplash.com/photo-1524594154907-6b84b6f1b8f6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=3d91a2b5b7c6d2a1e3a9f4b0a1c7b2e8' },
+      { id: 'p4', name: 'ZZ Plant', price: 18.00, category:'Low Light', img:'https://images.unsplash.com/photo-1501004012255-6a5e29b49f4b?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=2bcd6f1f4a0c5c6c8d2e5a1b4f3a2d11' },
+      { id: 'p5', name: 'Pothos', price: 9.75, category:'Hanging', img:'https://images.unsplash.com/photo-1501006739868-5c2c5b5b3d2b?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=9d1b4f2a6c3b5a1e2b4c6d7f8a0b1c2d' },
+      { id: 'p6', name: 'Rubber Plant', price: 21.50, category:'Indoor', img:'https://images.unsplash.com/photo-1523413651479-597eb2da0ad6?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=4f7f2f0b378d6c8a9d1f9b8d5f4c3ad2' }
+    ];
+
+    /* -------------------------
+       Redux: actions & reducer
+       ------------------------- */
+    const ADD_TO_CART = 'ADD_TO_CART';
+    const INCREASE = 'INCREASE';
+    const DECREASE = 'DECREASE';
+    const REMOVE = 'REMOVE';
+    const CLEAR = 'CLEAR';
+
+    function addToCart(productId){
+      return { type: ADD_TO_CART, productId };
+    }
+    function increase(productId){
+      return { type: INCREASE, productId };
+    }
+    function decrease(productId){
+      return { type: DECREASE, productId };
+    }
+    function removeItem(productId){
+      return { type: REMOVE, productId };
+    }
+    function clearCart(){ return { type: CLEAR }; }
+
+    // cart state shape: { items: { [productId]: qty }, order: [productId,...] }
+    function cartReducer(state = { items:{} }, action){
+      switch(action.type){
+        case ADD_TO_CART: {
+          const id = action.productId;
+          if(state.items[id]) return state; // already present -> do nothing (button should be disabled anyway)
+          return { items: {...state.items, [id]: 1 } };
+        }
+        case INCREASE: {
+          const id = action.productId;
+          const qty = (state.items[id] || 0) + 1;
+          return { items: {...state.items, [id]: qty} };
+        }
+        case DECREASE: {
+          const id = action.productId;
+          const qty = (state.items[id] || 0) - 1;
+          const newItems = {...state.items};
+          if(qty <= 0) delete newItems[id]; else newItems[id]=qty;
+          return { items: newItems };
+        }
+        case REMOVE: {
+          const id = action.productId;
+          const newItems = {...state.items};
+          delete newItems[id];
+          return { items: newItems };
+        }
+        case CLEAR:
+          return { items: {} };
+        default:
+          return state;
+      }
+    }
+
+    const rootReducer = combineReducers({ cart: cartReducer });
+    const store = createStore(rootReducer);
+
+    /* -------------------------
+      Small routing & helpers
+       ------------------------- */
+    function Price({value}){ return React.createElement('span', { className: 'price' }, '₹' + value.toFixed(2)); }
+
+    function Nav(){ 
+      const cart = useSelector(s => s.cart.items);
+      const totalCount = Object.values(cart).reduce((a,b)=>a+b,0);
+      const [route, setRoute] = useState(window.location.hash || '#/landing');
+      useEffect(()=> {
+        const onHash = ()=> setRoute(window.location.hash || '#/landing');
+        window.addEventListener('hashchange', onHash);
+        return ()=> window.removeEventListener('hashchange', onHash);
+      },[]);
+      const go = (h)=> { window.location.hash = h; };
+      return React.createElement('header',{className:'site'},
+        React.createElement('div',{className:'site-inner'},
+          React.createElement('div',{style:{display:'flex',alignItems:'center',gap:12}},
+            React.createElement('a',{className:'brand', href:'#/landing', onClick:(e)=>{e.preventDefault(); go('#/landing')} },
+              React.createElement('div',{className:'logo'}, 'PH'),
+              React.createElement('div',null, React.createElement('div',{style:{fontWeight:800}}, 'Plant House'), React.createElement('div',{className:'small muted'}, 'houseplants online'))
+            ),
+            React.createElement('nav',null,
+              React.createElement('a',{href:'#/products', onClick:(e)=>{e.preventDefault(); go('#/products')}}, 'Products'),
+              React.createElement('a',{href:'#/cart', onClick:(e)=>{e.preventDefault(); go('#/cart')}}, 'Cart')
+            )
+          ),
+          React.createElement('div',null,
+            React.createElement('button',{className:'cart-btn', onClick:()=> go('#/cart')},
+              React.createElement('span',null, '🛒'),
+              React.createElement('span',null, totalCount)
+            )
+          )
+        )
+      );
+    }
+
+    /* -------------------------
+       Landing page
+       ------------------------- */
+    function Landing(){
+      const goTo = ()=> window.location.hash = '#/products';
+      return React.createElement('div',{className:'container'},
+        React.createElement('div',{className:'hero'},
+          React.createElement('div',{className:'left'},
+            React.createElement('h1',null,'Your home, greener.'),
+            React.createElement('p',null, 'Buy healthy houseplants, easy care varieties, and stylish pots. Fast delivery, plant care tips included.'),
+            React.createElement('div',null,
+              React.createElement('button',{className:'btn-primary', onClick:goTo}, 'Get Started')
+            )
+          ),
+          React.createElement('div',{style:{width:360, height:220, marginRight:24}}) // decorative right column
+        )
+      );
+    }
+
+    /* -------------------------
+       Product listing page
+       ------------------------- */
+    function Products(){
+      const dispatch = useDispatch();
+      const cart = useSelector(s => s.cart.items);
+      const [catFilter, setCat] = useState('All');
+
+      const categories = ['All', ...Array.from(new Set(PRODUCTS.map(p=>p.category)))];
+
+      function handleAdd(id){ dispatch(addToCart(id)); }
+
+      return React.createElement('div',{className:'container'},
+        React.createElement('h2',null,'Product Listing'),
+        React.createElement('div', {className:'small muted'}, 'Showing plant selection.'),
+        React.createElement('div',{className:'category-list'},
+          categories.map(c => React.createElement('button',{ key:c, className:'chip '+(c===catFilter?'active':''), onClick:()=>setCat(c)}, c))
+        ),
+        React.createElement('div',{className:'grid'},
+          PRODUCTS.filter(p => catFilter==='All' ? true : p.category===catFilter)
+            .map(p => React.createElement('div',{key:p.id, className:'card'},
+              React.createElement('div',{ className:'thumb', style:{ backgroundImage:`url(${p.img})` } }),
+              React.createElement('div',{className:'meta'},
+                React.createElement('div',null, React.createElement('div',{style:{fontWeight:700}}, p.name), React.createElement('div',{className:'small muted'}, p.category)),
+                React.createElement('div',null, React.createElement(Price,{ value:p.price }))
+              ),
+              React.createElement('div',{className:'actions'},
+                React.createElement('button',{ className:'add', onClick:()=>handleAdd(p.id), disabled: !!cart[p.id] }, cart[p.id] ? 'Added' : 'Add to Cart' )
+              )
+            ))
+        )
+      );
+    }
+
+    /* -------------------------
+       Shopping Cart page
+       ------------------------- */
+    function CartPage(){
+      const cart = useSelector(s => s.cart.items);
+      const dispatch = useDispatch();
+      const items = Object.keys(cart).map(id => {
+        const product = PRODUCTS.find(p => p.id===id);
+        return { ...product, qty: cart[id] };
+      });
+
+      const totalCount = items.reduce((s,i)=> s + i.qty, 0);
+      const totalCost = items.reduce((s,i)=> s + i.qty * i.price, 0);
+
+      return React.createElement('div',{className:'container'},
+        React.createElement('h2',null,'Shopping Cart'),
+        React.createElement('div',{className:'cart-page'},
+          React.createElement('div',null,
+            React.createElement('div',{className:'small muted'}, 'Total items: ' + totalCount),
+            React.createElement('div',{className:'small muted'}, 'Total cost: ₹' + totalCost.toFixed(2))
+          ),
+          items.length===0 ? React.createElement('div',{style:{padding:'24px 0'}}, 'Your cart is empty. ') : null,
+          items.map(item => React.createElement('div',{key:item.id, className:'cart-row'},
+            React.createElement('div',{className:'cart-thumb', style:{backgroundImage:`url(${item.img})`}}),
+            React.createElement('div',{style:{flex:1}},
+              React.createElement('div',{style:{fontWeight:800}}, item.name),
+              React.createElement('div',{className:'small muted'}, 'Unit price: ₹' + item.price.toFixed(2))
+            ),
+            React.createElement('div',null,
+              React.createElement('div',{className:'qty-controls'},
+                React.createElement('button',{onClick:()=>dispatch(decrease(item.id))}, '−'),
+                React.createElement('div', {style:{minWidth:28, textAlign:'center'}}, item.qty),
+                React.createElement('button',{onClick:()=>dispatch(increase(item.id))}, '+')
+              ),
+              React.createElement('div',{style:{marginTop:8, display:'flex', gap:8, justifyContent:'center'}},
+                React.createElement('button',{onClick:()=>dispatch(removeItem(item.id))}, 'Delete'),
+              )
+            )
+          )),
+          React.createElement('div',{style:{display:'flex', gap:12, marginTop:14, justifyContent:'flex-end'}},
+            React.createElement('button',{onClick:()=> alert('Coming Soon — Checkout feature not implemented yet'), className:'btn-primary'}, 'Checkout'),
+            React.createElement('button',{onClick:()=> window.location.hash = '#/products' }, 'Continue Shopping')
+          )
+        )
+      );
+    }
+
+    /* -------------------------
+       Root app + simple hash router
+       ------------------------- */
+    function App(){
+      const [route, setRoute] = useState(window.location.hash || '#/landing');
+      useEffect(()=> {
+        const onHash = ()=> setRoute(window.location.hash || '#/landing');
+        window.addEventListener('hashchange', onHash);
+        return ()=> window.removeEventListener('hashchange', onHash);
+      },[]);
+      let Page;
+      if(route.startsWith('#/cart')) Page = CartPage;
+      else if(route.startsWith('#/products')) Page = Products;
+      else Page = Landing;
+
+      return React.createElement(React.Fragment, null,
+        React.createElement(Nav),
+        React.createElement('main', null, React.createElement(Page))
+      );
+    }
+
+    /* -------------------------
+       Render
+       ------------------------- */
+    ReactDOM.createRoot(document.getElementById('root')).render(
+      React.createElement(Provider, { store },
+        React.createElement(App)
+      )
+    );
+  })(window.React, window.ReactDOM, window.Redux, window.ReactRedux);
+  </script>
+
+  <footer>
+    <div style="max-width:1100px;margin:0 auto;padding:16px;">Peer-graded Assignment Demo • Save this file as <code>index.html</code> and run in VS Code (Live Server recommended)</div>
+  </footer>
+</body>
+</html>
